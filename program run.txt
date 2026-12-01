@@ -1,0 +1,14 @@
+1. Backend start karo
+cd F:\Project\SHMS
+npm run dev
+
+
+2. Frontend start karo (new terminal):
+cd F:\Project\SHMS\client
+npm run dev
+
+
+3. Browser mein open karo
+
+Frontend ka URL terminal mein show hoga, usually:
+http://localhost:5173

@@ -2,7 +2,9 @@ const mongoose = require("mongoose");
 
 const mealSchema = new mongoose.Schema({
     name: { type: String, trim: true, maxlength: 120, default: "" },
-    items: { type: [String], default: [], validate: (values) => values.length <= 20 }
+    items: { type: [String], default: [], validate: (values) => values.length <= 20 },
+    servingTime: { type: String, trim: true, maxlength: 40, default: "" },
+    imageUrl: { type: String, trim: true, maxlength: 1000, default: "" }
 }, { _id: false });
 
 const messMenuSchema = new mongoose.Schema({

@@ -19,6 +19,7 @@ import FacilityOverview from "./components/FacilityOverview.jsx";
 import { apiRequest } from "./services/api.js";
 import AuthenticatedPhoto from "./components/AuthenticatedPhoto.jsx";
 import OwnerProfileEditor from "./components/OwnerProfileEditor.jsx";
+import BrandLogo from "./components/BrandLogo.jsx";
 
 const StudentQrPage = lazy(() => import("./pages/StudentQrPage.jsx"));
 const GateScannerPage = lazy(() => import("./pages/GateScannerPage.jsx"));
@@ -327,7 +328,7 @@ function App() {
     return (
       <main className="auth-page">
         <section className="auth-card access-card">
-          <div className="auth-brand-mark"><Home size={28} aria-hidden="true" /></div>
+          <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management System" /></div>
           <h1>Dashboard Not Available</h1>
           <p className="auth-description">
             Your {user.role.replaceAll("_", " ").toLowerCase()} account is active, but this dashboard is limited to hostel administrators and wardens.
@@ -426,7 +427,7 @@ function App() {
     <main className="app-shell">
       <aside className="sidebar" aria-label="Primary navigation">
         <a className="brand" href="#dashboard">
-          <span className="brand-mark"><Home size={27} aria-hidden="true" /></span>
+          <span className="brand-mark"><BrandLogo /></span>
           <span>
             <strong>Smart Hostel</strong>
             <span>Management System</span>
@@ -439,6 +440,9 @@ function App() {
           <button type="button" className={section === "facilities" ? "active" : ""} aria-current={section === "facilities" ? "page" : undefined} onClick={() => setSection("facilities")}>
             <Building2 size={17} aria-hidden="true" /> Facilities
           </button>
+          {user.role === "OWNER" ? <button type="button" className={section === "hostel-settings" ? "active" : ""} aria-current={section === "hostel-settings" ? "page" : undefined} onClick={() => setSection("hostel-settings")}>
+            <Building2 size={17} aria-hidden="true" /> Hostel Settings
+          </button> : null}
           {user.role === "OWNER" ? <button type="button" className={section === "staff" ? "active" : ""} aria-current={section === "staff" ? "page" : undefined} onClick={() => setSection("staff")}>
             <UserCog size={17} aria-hidden="true" /> Staff
           </button> : null}
@@ -492,7 +496,7 @@ function App() {
         <header className="topbar dashboard-topbar">
           <div>
             <span className="dashboard-kicker">HOSTEL OPERATIONS</span>
-            <h1>{section === "dashboard" ? "Dashboard" : section === "reports" ? "Reports & Exports" : section === "audit" ? "Audit Log" : section === "security" ? "Security" : section === "gate" ? "Gate Scanner" : section === "students" ? "Students" : section === "allocation" ? "Allocation" : section === "hostels" ? "Hostels" : section === "staff" ? "Staff Management" : section === "parents" ? "Parent Management" : section === "payments" ? "Fee Payments" : section === "outpasses" ? "Outpass / Leave" : section === "complaints" ? "Complaints" : section === "notices" ? "Notices" : section === "notifications" ? "Notifications" : section === "help" ? "Help Contacts" : "Facilities"}</h1>
+            <h1>{section === "dashboard" ? "Dashboard" : section === "hostel-settings" ? "Hostel Settings" : section === "reports" ? "Reports & Exports" : section === "audit" ? "Audit Log" : section === "security" ? "Security" : section === "gate" ? "Gate Scanner" : section === "students" ? "Students" : section === "allocation" ? "Allocation" : section === "hostels" ? "Hostels" : section === "staff" ? "Staff Management" : section === "parents" ? "Parent Management" : section === "payments" ? "Fee Payments" : section === "outpasses" ? "Outpass / Leave" : section === "complaints" ? "Complaints" : section === "notices" ? "Notices" : section === "notifications" ? "Notifications" : section === "mess" ? "Mess Menu" : section === "help" ? "Help Contacts" : "Facilities"}</h1>
           </div>
           <div className="profile-strip">
             {user.photoUrl ? <AuthenticatedPhoto token={token} className="avatar owner-avatar" value={user.photoUrl} alt="" /> : <div className="avatar" aria-hidden="true">{user.name?.charAt(0)?.toUpperCase() || "U"}</div>}
@@ -808,12 +812,12 @@ function App() {
             </div>
           </article>
         </section>
-        </>) : section === "reports" && ["OWNER", "WARDEN", "SYSTEM_ADMIN"].includes(user.role) ? <ReportsPage token={token} /> : section === "audit" && ["OWNER", "SYSTEM_ADMIN"].includes(user.role) ? <AuditLogsPage token={token} /> : section === "security" && ["OWNER", "WARDEN", "GUARD", "SYSTEM_ADMIN"].includes(user.role) ? <SecurityPage token={token} role={user.role} /> : section === "gate" && user.role === "WARDEN" ? <Suspense fallback={<section className="panel">Loading gate scanner...</section>}><GateScannerPage token={token} embedded /></Suspense> : section === "students" ? <StudentManagement token={token} role={user.role} onAllocate={(studentId) => { setAllocationStudentId(studentId); setSection("allocation"); }} /> : section === "allocation" ? <AllocationManager token={token} initialStudentId={allocationStudentId} onComplete={() => setReloadKey((key) => key + 1)} /> : section === "hostels" && user.role === "SYSTEM_ADMIN" ? <HostelManagement token={token} onAdd={() => { if (window.confirm("Adding a hostel uses the existing owner registration workflow. You will be signed out to create the hostel and its owner account.")) { setRegisterAfterSignOut(true); logout(); } }} /> : section === "staff" && user.role === "OWNER" ? <StaffManagement token={token} /> : section === "parents" && user.role === "OWNER" ? <ParentManagement token={token} /> : section === "outpasses" && ["OWNER", "WARDEN"].includes(user.role) ? <OutpassPage token={token} role={user.role} /> : section === "complaints" && ["OWNER", "WARDEN"].includes(user.role) ? <ComplaintPage token={token} role={user.role} /> : section === "notices" && ["OWNER", "WARDEN"].includes(user.role) ? <NoticesPage token={token} role={user.role} /> : section === "mess" && ["OWNER", "WARDEN"].includes(user.role) ? <MessPage token={token} role={user.role} /> : section === "notifications" && ["OWNER", "WARDEN"].includes(user.role) ? <NotificationsPage token={token} role={user.role} /> : section === "help" && user.role === "OWNER" ? <HelpContactsPage token={token} role={user.role} /> : section === "payments" && ["OWNER", "WARDEN"].includes(user.role) ? <PaymentManagement token={token} /> : section === "facilities" && user.role === "SYSTEM_ADMIN" && (!activeHostelId || activeHostelId === ALL_HOSTELS_VALUE || !persistedHostelId) ? (
+        </>) : section === "hostel-settings" && user.role === "OWNER" ? <FacilityManager token={token} role={user.role} hasTenant={Boolean(persistedHostelId)} showHostelProfile onHostelChanged={() => setReloadKey((key) => key + 1)} onHostelArchived={logout} /> : section === "reports" && ["OWNER", "WARDEN", "SYSTEM_ADMIN"].includes(user.role) ? <ReportsPage token={token} /> : section === "audit" && ["OWNER", "SYSTEM_ADMIN"].includes(user.role) ? <AuditLogsPage token={token} /> : section === "security" && ["OWNER", "WARDEN", "GUARD", "SYSTEM_ADMIN"].includes(user.role) ? <SecurityPage token={token} role={user.role} /> : section === "gate" && user.role === "WARDEN" ? <Suspense fallback={<section className="panel">Loading gate scanner...</section>}><GateScannerPage token={token} embedded /></Suspense> : section === "students" ? <StudentManagement token={token} role={user.role} onAllocate={(studentId) => { setAllocationStudentId(studentId); setSection("allocation"); }} /> : section === "allocation" ? <AllocationManager token={token} initialStudentId={allocationStudentId} onComplete={() => setReloadKey((key) => key + 1)} /> : section === "hostels" && user.role === "SYSTEM_ADMIN" ? <HostelManagement token={token} onAdd={() => { if (window.confirm("Adding a hostel uses the existing owner registration workflow. You will be signed out to create the hostel and its owner account.")) { setRegisterAfterSignOut(true); logout(); } }} /> : section === "staff" && user.role === "OWNER" ? <StaffManagement token={token} /> : section === "parents" && user.role === "OWNER" ? <ParentManagement token={token} /> : section === "outpasses" && ["OWNER", "WARDEN"].includes(user.role) ? <OutpassPage token={token} role={user.role} /> : section === "complaints" && ["OWNER", "WARDEN"].includes(user.role) ? <ComplaintPage token={token} role={user.role} /> : section === "notices" && ["OWNER", "WARDEN"].includes(user.role) ? <NoticesPage token={token} role={user.role} /> : section === "notifications" && ["OWNER", "WARDEN"].includes(user.role) ? <NotificationsPage token={token} role={user.role} /> : section === "mess" && ["OWNER", "WARDEN"].includes(user.role) ? <MessPage token={token} role={user.role} /> : section === "help" && user.role === "OWNER" ? <HelpContactsPage token={token} role={user.role} /> : section === "payments" && ["OWNER", "WARDEN"].includes(user.role) ? <PaymentManagement token={token} /> : section === "facilities" && user.role === "SYSTEM_ADMIN" && (!activeHostelId || activeHostelId === ALL_HOSTELS_VALUE || !persistedHostelId) ? (
   <section className="facility-overview-select" role="status">
     <strong>Select one hostel first</strong>
     Choose a specific hostel in the Active Hostel switcher before managing its facilities. Facility records cannot be changed in the All Hostels view.
   </section>
-) : <FacilityManager token={token} role={user.role} hasTenant={Boolean(persistedHostelId)} onHostelChanged={() => setReloadKey((key) => key + 1)} />}
+) : <FacilityManager token={token} role={user.role} hasTenant={Boolean(persistedHostelId)} onHostelChanged={() => setReloadKey((key) => key + 1)} onHostelArchived={logout} />}
         </Suspense>
       </section>
     </main>

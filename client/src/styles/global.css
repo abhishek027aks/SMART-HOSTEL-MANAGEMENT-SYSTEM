@@ -1079,6 +1079,21 @@ th {
 .mess-menu-card div { display: grid; gap: 4px; padding-top: 10px; border-top: 1px solid #edf2f7; }
 .mess-menu-card strong { color: #a15d12; font-size: .78rem; }
 .mess-menu-card span { color: #526b85; font-size: .87rem; line-height: 1.5; overflow-wrap: anywhere; }
+.mess-week-strip, .mess-planner { padding: 18px; border: 1px solid #dce6f2; border-radius: 12px; background: #fff; }
+.mess-week-title, .mess-planner-toolbar, .mess-meal-editor header, .mess-served-meal { display: flex; align-items: center; gap: 10px; }
+.mess-week-title { color: #1a3552; }
+.mess-week-title span, .mess-edit-note { color: #6a7f96; font-size: .84rem; }
+.mess-day-tabs { display: grid; grid-template-columns: repeat(7, minmax(72px, 1fr)); gap: 8px; margin-top: 14px; overflow-x: auto; }
+.mess-day-tabs button { display: grid; gap: 3px; min-width: 72px; padding: 10px 6px; border: 1px solid #d8e4f1; border-radius: 8px; color: #294a70; background: #f8fbff; }
+.mess-day-tabs button.active { color: #fff; border-color: #1479e8; background: #1479e8; }
+.mess-day-tabs strong { font-size: 1.1rem; }.mess-day-tabs small { font-size: .7rem; }
+.mess-planner { display: grid; gap: 18px; }.mess-planner-toolbar { flex-wrap: wrap; }.mess-date-field { display: grid; gap: 4px; color: #42617f; font-size: .8rem; }.mess-date-field input { min-height: 38px; }
+.mess-meal-editor-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }.mess-meal-editor { display: grid; gap: 11px; padding: 15px; border: 1px solid #e0e9f3; border-radius: 10px; background: #fbfdff; }.mess-meal-editor header small, .mess-served-meal strong small { display: block; color: #7a8ba0; font-weight: 500; }.mess-meal-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font-size: 1.25rem; background: #edf5ff; }
+.mess-input-with-icon { display: flex; align-items: center; gap: 7px; }.mess-input-with-icon input { min-width: 0; }.mess-food-presets { display: flex; flex-wrap: wrap; gap: 5px; }.mess-food-presets button { display: inline-flex; align-items: center; gap: 3px; padding: 4px 6px; border: 1px solid #d8e4f1; border-radius: 6px; color: #2b537d; background: #fff; font-size: .69rem; }.mess-food-presets small { color: #7a8ba0; }.mess-image-preview { display: grid; place-items: center; min-height: 88px; overflow: hidden; border: 1px dashed #ccdcec; border-radius: 8px; background: #f5f9fd; }.mess-image-preview span { font-size: 2rem; }.mess-image-preview img { width: 100%; height: 112px; object-fit: cover; }.mess-save { justify-self: start; }.mess-served-meal { align-items: flex-start; }.mess-served-meal img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }.mess-served-meal section { display: grid; gap: 3px; }.mess-served-meal em { color: #a15d12; font-size: .76rem; font-style: normal; }.mess-served-meal p { margin: 0; color: #526b85; font-size: .84rem; }
+@media (max-width: 900px) { .mess-day-tabs { grid-template-columns: repeat(7, 72px); }.mess-meal-editor-grid { grid-template-columns: 1fr; } }
+.mess-planner { box-shadow: 0 12px 32px rgba(31, 66, 105, .06); }.mess-planner-toolbar { justify-content: flex-start; padding-bottom: 14px; border-bottom: 1px solid #e8eef5; }.mess-selected-date { display: grid; gap: 2px; min-width: 150px; }.mess-selected-date span, .mess-date-field span { color: #71839a; font-size: .72rem; }.mess-selected-date strong { color: #18395d; font-size: .95rem; }.mess-date-field { margin-left: auto; }.mess-meal-editor { position: relative; overflow: hidden; padding: 0 14px 14px; background: #fff; }.mess-meal-cover { display: grid; place-items: center; height: 82px; margin: 0 -14px 12px; background: #edf5ff; }.mess-meal-editor.sunrise .mess-meal-cover { background: linear-gradient(135deg, #fff0dd, #fff9ee); }.mess-meal-editor.day .mess-meal-cover { background: linear-gradient(135deg, #fff8d5, #fffdf3); }.mess-meal-editor.night .mess-meal-cover { background: linear-gradient(135deg, #e7efff, #f5f8ff); }.mess-meal-cover span { font-size: 2.2rem; }.mess-meal-cover img { width: 100%; height: 100%; object-fit: cover; }.mess-meal-editor header { justify-content: space-between; }.mess-time { display: flex; align-items: center; gap: 5px; padding: 5px 7px; border: 1px solid #dce7f2; border-radius: 7px; color: #43709d; background: #f9fbfe; }.mess-time input { width: 70px; min-height: auto; padding: 0; border: 0; color: #1b3f65; background: transparent; font-size: .78rem; font-weight: 700; }.mess-food-presets { max-height: 75px; overflow: auto; padding: 2px; }.mess-food-presets button { transition: border-color .15s ease, background .15s ease; }.mess-food-presets button:hover { border-color: #1679e8; background: #f0f7ff; }.mess-image-option { color: #4a6d91; font-size: .78rem; }.mess-image-option summary { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }.mess-image-option input { width: 100%; margin-top: 8px; }.mess-menu-card { gap: 10px; }.mess-served-meal { padding-top: 10px; }.mess-served-meal strong { display: grid; gap: 2px; }.mess-served-meal strong small { font-size: .7rem; }
+.mess-actions { display: flex; align-items: center; gap: 10px; }.mess-delete { color: #b42318; border-color: #f1c5c0; background: #fff8f7; }.mess-delete:hover { color: #8f1d14; border-color: #d92d20; background: #fff1ef; }
+@media (max-width: 620px) { .mess-date-field { margin-left: 0; }.mess-planner-toolbar { gap: 8px; }.mess-selected-date { min-width: 120px; }.mess-meal-editor-grid { grid-template-columns: 1fr; } }
 
 .landing-page {
   min-height: 100vh;
@@ -1938,6 +1953,23 @@ button:not(:disabled):active {
 .brand-mark,
 .auth-brand-mark {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 14px 28px rgba(0, 0, 0, 0.16);
+}
+
+.brand-mark img,
+.brand-mark-home img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.auth-brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }
 
 .nav-list button,

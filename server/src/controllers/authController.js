@@ -59,6 +59,8 @@ const normalizeRegistrationPayload = (body) => {
     const state = asString(body?.state, 128);
     const address = asString(body?.address, 512);
     const pincode = asString(body?.pincode, 24);
+    const latitude = body?.latitude === undefined || body.latitude === "" ? null : Number(body.latitude);
+    const longitude = body?.longitude === undefined || body.longitude === "" ? null : Number(body.longitude);
     const photoUrl = body?.photoUrl === undefined || body.photoUrl === ""
         ? ""
         : asString(body.photoUrl, 2048);
@@ -112,6 +114,10 @@ const normalizeRegistrationPayload = (body) => {
     const validRoomSetup = [totalRooms, totalBeds, bedsPerRoom].every(
         (value) => Number.isInteger(value) && value >= 0 && value <= 100000
     );
+    const validLocation = (latitude === null && longitude === null) || (
+        Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
+        Number.isFinite(longitude) && longitude >= -180 && longitude <= 180
+    );
 
     if (
         !name || !validEmail || !validMobile ||
@@ -121,7 +127,7 @@ const normalizeRegistrationPayload = (body) => {
         !/^[A-Z0-9_-]{4,64}$/.test(accessCode.toUpperCase()) ||
         !validHostelEmail || !validContact || !validImageUrl(photoUrl) ||
         !Array.isArray(galleryImages) || galleryImages.some((value) => !value || !validImageUrl(value)) ||
-        !validRoomSetup
+        !validRoomSetup || !validLocation
     ) {
         return null;
     }
@@ -146,6 +152,7 @@ const normalizeRegistrationPayload = (body) => {
         state: state || "",
         address: address || "",
         pincode: pincode || "",
+        location: latitude === null ? null : { latitude, longitude, capturedAt: new Date() },
         photoUrl: photoUrl || "",
         galleryImages,
         roomSetup: normalizedRoomSetup,
@@ -283,6 +290,7 @@ const registerOwner = async (req, res, next) => {
                 city: payload.city,
                 state: payload.state,
                 pincode: payload.pincode,
+                location: payload.location || undefined,
                 contact: payload.contact,
                 email: payload.hostelEmail,
                 roomSetup: payload.roomSetup,

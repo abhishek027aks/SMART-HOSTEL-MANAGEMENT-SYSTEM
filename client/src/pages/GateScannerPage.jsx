@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
-import { Camera, CheckCircle2, LogOut, RefreshCw, ScanLine, ShieldCheck, XCircle } from "lucide-react";
+import { Camera, CheckCircle2, LogOut, RefreshCw, ScanLine, XCircle } from "lucide-react";
 import { apiRequest } from "../services/api.js";
+import BrandLogo from "../components/BrandLogo.jsx";
 
 export default function GateScannerPage({ token, logout, embedded = false }) {
   const [cameraRetry, setCameraRetry] = useState(0);
@@ -212,7 +213,7 @@ export default function GateScannerPage({ token, logout, embedded = false }) {
   return (
     <main className="auth-page qr-page">
       <section className="auth-card gate-scanner-card">
-        <div className="auth-brand-mark"><ShieldCheck size={28} aria-hidden="true" /></div>
+        <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management System" /></div>
         {content}
       </section>
     </main>

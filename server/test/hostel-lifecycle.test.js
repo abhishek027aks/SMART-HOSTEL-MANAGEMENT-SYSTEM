@@ -67,7 +67,7 @@ test("hostel with no active resources is soft-archived and can be restored", asy
         save: async () => {}
     };
     try {
-        Hostel.findOne = async (filter) => {
+        Hostel.findOne = (filter) => {
             if (filter.isDeleted === true) return hostel.isDeleted ? hostel : null;
             return hostel.isDeleted ? null : hostel;
         };
@@ -116,6 +116,41 @@ test("owner access-code rotation is tenant-scoped, generated server-side, and au
     } finally {
         Hostel.findOne = originalFindOne;
         Hostel.exists = originalExists;
+        auditService.write = originalWrite;
+    }
+});
+
+test("owner may archive only their own empty hostel and receives an audited soft-delete", async () => {
+    const originals = [Hostel, Block, Floor, Room, Bed, Student, Allocation].map((model) => ({ model, findOne: model.findOne, exists: model.exists }));
+    const originalWrite = auditService.write;
+    let ownerFilter;
+    let auditEntry;
+    const hostel = {
+        _id: hostelId, hostelCode: "HST-001", ownerId: "owner-1", status: "ACTIVE", isDeleted: false,
+        toObject() { return { _id: this._id, hostelCode: this.hostelCode, ownerId: this.ownerId, status: this.status, isDeleted: this.isDeleted, accessCode: "secret" }; },
+        save: async () => {}
+    };
+    try {
+        Hostel.findOne = (filter) => {
+            if (filter.ownerId) {
+                ownerFilter = filter;
+                return { select: () => ({ lean: async () => hostel }) };
+            }
+            return hostel;
+        };
+        for (const model of [Block, Floor, Room, Bed, Student, Allocation]) model.exists = async () => null;
+        auditService.write = async (_req, entry) => { auditEntry = entry; };
+        const res = response();
+        await controller.archiveCurrent({ tenant: { hostelId }, auth: { id: "owner-1", role: ROLES.OWNER }, params: {} }, res, (error) => { throw error; });
+        assert.equal(String(ownerFilter.hostelId), hostelId);
+        assert.equal(ownerFilter.ownerId, "owner-1");
+        assert.equal(res.statusCode, 200);
+        assert.equal(hostel.isDeleted, true);
+        assert.equal(hostel.status, "INACTIVE");
+        assert.equal(auditEntry.action, "HOSTEL_ARCHIVED_BY_OWNER");
+        assert.equal("accessCode" in res.payload.data, false);
+    } finally {
+        for (const original of originals) { original.model.findOne = original.findOne; original.model.exists = original.exists; }
         auditService.write = originalWrite;
     }
 });

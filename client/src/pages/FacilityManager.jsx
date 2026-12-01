@@ -29,7 +29,7 @@ const PUBLIC_PRICING_FIELDS = [
   { key: "messCharges", label: "Mess charges / month" }
 ];
 
-function FacilityManager({ token, role, hasTenant, onHostelChanged }) {
+function FacilityManager({ token, role, hasTenant, onHostelChanged, onHostelArchived, showHostelProfile = false }) {
   const [resource, setResource] = useState("blocks");
   const [items, setItems] = useState([]);
   const [parents, setParents] = useState({ blocks: [], floors: [], rooms: [] });
@@ -37,14 +37,17 @@ function FacilityManager({ token, role, hasTenant, onHostelChanged }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [rotatingCode, setRotatingCode] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState("");
-  const [showProfile, setShowProfile] = useState(false);
+  const [showProfile, setShowProfile] = useState(showHostelProfile);
   const [selectedRecord, setSelectedRecord] = useState(null);
   const canManage = role === "OWNER" || (role === "SYSTEM_ADMIN" && hasTenant);
+
+  useEffect(() => {
+    if (showHostelProfile) setShowProfile(true);
+  }, [showHostelProfile]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -142,7 +145,7 @@ function FacilityManager({ token, role, hasTenant, onHostelChanged }) {
     }, {});
     return Object.entries(counts).map(([status, count]) => ({ status, count, percent: items.length ? Math.round(count / items.length * 100) : 0 }));
   }, [items]);
-  if (showProfile) return <HostelProfile token={token} onBack={() => setShowProfile(false)} onSaved={onHostelChanged} />;
+  if (showProfile) return <HostelProfile token={token} onBack={() => setShowProfile(false)} onSaved={onHostelChanged} onArchived={onHostelArchived} />;
 
   return (
     <section className="facility-manager" aria-labelledby="facility-heading">
@@ -203,11 +206,13 @@ function FacilityManager({ token, role, hasTenant, onHostelChanged }) {
 }
 
 
-function HostelProfile({ token, onBack, onSaved }) {
+function HostelProfile({ token, onBack, onSaved, onArchived }) {
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState({ name: "", address: "", city: "", state: "", pincode: "", contact: "", email: "", photoUrl: "", paymentSettings: { upiId: "", payeeName: "" }, pricing: { singleSharing: "", doubleSharing: "", tripleSharing: "", fourSharing: "", securityDeposit: "", messCharges: "", messIncluded: "unknown" } });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [rotatingCode, setRotatingCode] = useState(false);
+  const [deletingHostel, setDeletingHostel] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   useEffect(() => {
@@ -285,7 +290,16 @@ function HostelProfile({ token, onBack, onSaved }) {
     } catch (requestError) { setError(requestError.message); }
     finally { setRotatingCode(false); }
   };
-  return <section className="facility-manager" aria-labelledby="hostel-profile-heading"><div className="facility-heading-row"><div><span className="dashboard-kicker">HOSTEL SETTINGS</span><h2 id="hostel-profile-heading">Hostel Profile</h2><p>{profile?.name || "Current hostel"} · update contact and location information.</p></div><button className="facility-secondary" type="button" onClick={onBack}>Back to facilities</button></div><form className="facility-panel facility-profile-form" onSubmit={submit}>{loading ? <p className="facility-state" role="status">Loading hostel profile…</p> : null}{!loading ? <><div className="hostel-identity-details"><strong>Hostel Name: {profile?.name}</strong><span>Hostel ID: {profile?._id}</span><span>Hostel Code: {profile?.hostelCode || "Not available"}</span>{profile?.accessCode ? <span>Hostel Access Code: {profile.accessCode}</span> : null}<button className="facility-secondary" type="button" onClick={() => void rotateCode()} disabled={rotatingCode}>{rotatingCode ? "Rotating..." : "Rotate access code"}</button></div><PhotoField token={token} subject="hostel" label="Hostel Photo" value={form.photoUrl} onChange={(photoUrl) => setForm((current) => ({ ...current, photoUrl }))} />{Object.entries({ name: "Hostel name", address: "Address", city: "City", state: "State / Union Territory", pincode: "Pincode", contact: "Contact number", email: "Email address" }).map(([key, label]) => <label className="facility-field" key={key}><span>{label}</span><input required={key === "name"} type={key === "email" ? "email" : "text"} value={form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} /></label>)}{PUBLIC_PRICING_FIELDS.map(({ key, label }) => (
+  const deleteOwnHostel = async () => {
+    if (!window.confirm("Archive this hostel? This is only allowed when all active students, allocations, blocks, floors, rooms, and beds have been archived. Historical records are retained and you will be signed out.")) return;
+    setDeletingHostel(true); setError(""); setNotice("");
+    try {
+      await apiRequest("/api/hostels/current", { token, method: "DELETE" });
+      onArchived?.();
+    } catch (requestError) { setError(requestError.message); }
+    finally { setDeletingHostel(false); }
+  };
+  return <section className="facility-manager" aria-labelledby="hostel-profile-heading"><div className="facility-heading-row"><div><span className="dashboard-kicker">HOSTEL SETTINGS</span><h2 id="hostel-profile-heading">Hostel Profile</h2><p>{profile?.name || "Current hostel"} · update contact and location information.</p></div><button className="facility-secondary" type="button" onClick={onBack}>Back to facilities</button></div><form className="facility-panel facility-profile-form" onSubmit={submit}>{loading ? <p className="facility-state" role="status">Loading hostel profile…</p> : null}{!loading ? <><div className="hostel-identity-details"><strong>Hostel Name: {profile?.name}</strong><span>Hostel ID: {profile?._id}</span><span>Hostel Code: {profile?.hostelCode || "Not available"}</span>{profile?.accessCode ? <span>Hostel Access Code: {profile.accessCode}</span> : null}<button className="facility-secondary" type="button" onClick={() => void rotateCode()} disabled={rotatingCode}>{rotatingCode ? "Rotating..." : "Rotate access code"}</button><button className="facility-secondary archive" type="button" onClick={() => void deleteOwnHostel()} disabled={deletingHostel}>{deletingHostel ? "Archiving..." : "Archive my hostel"}</button></div><PhotoField token={token} subject="hostel" label="Hostel Photo" value={form.photoUrl} onChange={(photoUrl) => setForm((current) => ({ ...current, photoUrl }))} />{Object.entries({ name: "Hostel name", address: "Address", city: "City", state: "State / Union Territory", pincode: "Pincode", contact: "Contact number", email: "Email address" }).map(([key, label]) => <label className="facility-field" key={key}><span>{label}</span><input required={key === "name"} type={key === "email" ? "email" : "text"} value={form[key]} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} /></label>)}{PUBLIC_PRICING_FIELDS.map(({ key, label }) => (
   <label className="facility-field" key={key}>
     <span>{label} (INR)</span>
     <input

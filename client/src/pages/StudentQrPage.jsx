@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { LogOut, RefreshCw, ShieldCheck } from "lucide-react";
+import { LogOut, RefreshCw } from "lucide-react";
 import { apiRequest } from "../services/api.js";
+import BrandLogo from "../components/BrandLogo.jsx";
 import PaymentPortal from "../components/PaymentPortal.jsx";
 import OutpassPage from "./OutpassPage.jsx";
 import ComplaintPage from "./ComplaintPage.jsx";
@@ -106,9 +107,7 @@ export default function StudentQrPage({ token, logout }) {
   return (
     <main className="auth-page qr-page">
       <section className="auth-card student-qr-card">
-        <div className="auth-brand-mark">
-          <ShieldCheck size={28} aria-hidden="true" />
-        </div>
+        <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management System" /></div>
 
         <h1>My Hostel Gate QR</h1>
         <p className="auth-description">

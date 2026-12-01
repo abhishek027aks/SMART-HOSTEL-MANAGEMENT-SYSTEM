@@ -40,6 +40,25 @@ router.get("/public/photos/:filename", async (req, res, next) => {
     }
 });
 
+router.get("/public/owner-photos/:filename", async (req, res, next) => {
+    try {
+        if (!/^[a-f\d-]{36}\.(?:jpg|png|webp)$/i.test(req.params.filename)) {
+            return res.status(404).json({ status: "error", message: "Photo not found." });
+        }
+        const photoUrl = `/api/uploads/photos/${req.params.filename}`;
+        const owner = await User.findOne({ photoUrl, role: ROLES.OWNER, status: "ACTIVE", isDeleted: { $ne: true } }).select("_id").lean();
+        const hostel = owner ? await Hostel.exists({ ownerId: owner._id, status: "ACTIVE", isDeleted: { $ne: true } }) : null;
+        if (!hostel) return res.status(404).json({ status: "error", message: "Photo not found." });
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cache-Control", "public, max-age=3600");
+        return res.sendFile(path.join(UPLOAD_ROOT, "photos", req.params.filename), (error) => {
+            if (error && !res.headersSent) return res.status(404).json({ status: "error", message: "Photo not found." });
+        });
+    } catch (error) {
+        return next(error);
+    }
+});
+
 router.get(
     "/photos/:filename",
     requireAuth,

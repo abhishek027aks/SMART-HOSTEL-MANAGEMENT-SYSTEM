@@ -11,6 +11,11 @@ const hostelSchema = new mongoose.Schema(
         city: { type: String, trim: true, default: "" },
         state: { type: String, trim: true, default: "" },
         pincode: { type: String, trim: true, default: "" },
+        location: {
+            latitude: { type: Number, min: -90, max: 90, default: null },
+            longitude: { type: Number, min: -180, max: 180, default: null },
+            capturedAt: { type: Date, default: null }
+        },
         contact: { type: String, trim: true, default: "" },
         email: { type: String, trim: true, lowercase: true, default: "" },
         roomSetup: {

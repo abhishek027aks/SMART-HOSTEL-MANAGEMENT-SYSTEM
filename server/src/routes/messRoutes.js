@@ -2,5 +2,6 @@ const express = require("express"); const controller = require("../controllers/m
 const router = express.Router(); router.use(requireAuth, tenantMiddleware, requireTenant);
 router.get("/menus", requireRoles(ROLES.OWNER, ROLES.WARDEN, ROLES.STUDENT, ROLES.PARENT), controller.list);
 router.put("/menus", requireRoles(ROLES.OWNER, ROLES.WARDEN), controller.saveMenu);
+router.delete("/menus/:id", requireRoles(ROLES.OWNER, ROLES.WARDEN), controller.removeMenu);
 router.put("/menus/:id/review", requireRoles(ROLES.STUDENT), controller.review);
 module.exports = router;

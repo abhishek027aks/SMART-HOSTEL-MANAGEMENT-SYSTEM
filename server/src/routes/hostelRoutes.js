@@ -10,6 +10,7 @@ router.get("/", requireAuth, requireRoles(ROLES.SYSTEM_ADMIN), controller.listAl
 router.get("/current", requireAuth, requireRoles(ROLES.SYSTEM_ADMIN, ROLES.OWNER, ROLES.WARDEN), tenantMiddleware, requireTenant, controller.getCurrent);
 router.patch("/current", requireAuth, requireRoles(ROLES.SYSTEM_ADMIN, ROLES.OWNER), tenantMiddleware, requireTenant, controller.updateCurrent);
 router.post("/current/access-code/rotate", requireAuth, requireRoles(ROLES.OWNER), tenantMiddleware, requireTenant, controller.rotateAccessCode);
+router.delete("/current", requireAuth, requireRoles(ROLES.OWNER), tenantMiddleware, requireTenant, controller.archiveCurrent);
 router.get("/public", controller.listPublic);
 router.get("/:id", requireAuth, requireRoles(ROLES.SYSTEM_ADMIN), controller.getById);
 router.patch("/:id", requireAuth, requireRoles(ROLES.SYSTEM_ADMIN), controller.updateById);

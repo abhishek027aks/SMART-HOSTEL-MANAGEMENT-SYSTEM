@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import BrandLogo from "../components/BrandLogo.jsx";
 import { GoogleLogin } from "@react-oauth/google";
 import {
   ArrowRight,
@@ -428,7 +429,7 @@ function Login({ initialMode = "login", onRegistrationStart }) {
       <header className="landing-header">
         <div className="landing-header-inner">
           <a className="brand-block" href="#home" aria-label="Smart Hostel Management System home">
-            <span className="brand-mark-home"><Home size={25} aria-hidden="true" /></span>
+            <span className="brand-mark-home"><BrandLogo /></span>
             <span className="brand-copy">
               <strong>Smart Hostel</strong>
               <span>Management System</span>

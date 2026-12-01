@@ -10,7 +10,7 @@ const Allocation = require("../models/Allocation");
 const hostelScope = require("../utils/hostelScope");
 const auditService = require("../services/auditService");
 
-const SAFE_FIELDS = "name hostelCode photoUrl galleryImages address city state pincode contact email roomSetup pricing paymentSettings status createdAt updatedAt";
+const SAFE_FIELDS = "name hostelCode photoUrl galleryImages address city state pincode location contact email roomSetup pricing paymentSettings status createdAt updatedAt";
 const httpError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 const safeHostel = (hostel) => {
     const record = typeof hostel.toObject === "function" ? hostel.toObject() : { ...hostel };
@@ -44,7 +44,7 @@ const getCurrent = async (req, res, next) => {
 
 const updateCurrent = async (req, res, next) => {
     try {
-        const allowed = ["name", "photoUrl", "galleryImages", "address", "city", "state", "pincode", "contact", "email", "roomSetup", "pricing", "paymentSettings"];
+        const allowed = ["name", "photoUrl", "galleryImages", "address", "city", "state", "pincode", "location", "contact", "email", "roomSetup", "pricing", "paymentSettings"];
         const body = req.body;
         if (!body || typeof body !== "object" || Array.isArray(body)) return res.status(400).json({ status: "error", message: "A JSON object is required." });
         const unknown = Object.keys(body).filter((key) => !allowed.includes(key));
@@ -62,6 +62,13 @@ const updateCurrent = async (req, res, next) => {
             } else if (field === "photoUrl") {
                 if (typeof value !== "string" || value.length > 2048 || !(isImageUrl(value) || /^\/api\/uploads\/photos\/[a-f\d-]{36}\.(?:jpg|png|webp)$/i.test(value))) return res.status(400).json({ status: "error", message: "photoUrl must be an uploaded photo reference or valid HTTP(S) URL." });
                 update[field] = value.trim();
+            } else if (field === "location") {
+                if (!value || typeof value !== "object" || Array.isArray(value) ||
+                    !Number.isFinite(value.latitude) || value.latitude < -90 || value.latitude > 90 ||
+                    !Number.isFinite(value.longitude) || value.longitude < -180 || value.longitude > 180) {
+                    return res.status(400).json({ status: "error", message: "location must contain valid latitude and longitude values." });
+                }
+                update[field] = { latitude: value.latitude, longitude: value.longitude, capturedAt: new Date() };
             } else if (field === "paymentSettings") {
                 if (!value || typeof value !== "object" || Array.isArray(value)) {
                     return res.status(400).json({ status: "error", message: "paymentSettings must be an object." });
@@ -237,7 +244,7 @@ const listPublic = async (req, res, next) => {
         }
 
         const publicFields =
-            "name photoUrl galleryImages address city state pincode contact email roomSetup pricing createdAt";
+            "name photoUrl galleryImages address city state pincode location contact email roomSetup pricing createdAt ownerId";
 
         const [items, total] = await Promise.all([
             Hostel.find(filter)
@@ -245,6 +252,7 @@ const listPublic = async (req, res, next) => {
                 .sort({ createdAt: -1, _id: 1 })
                 .skip((page - 1) * limit)
                 .limit(limit)
+                .populate({ path: "ownerId", select: "name photoUrl" })
                 .lean(),
             Hostel.countDocuments(filter)
         ]);
@@ -252,7 +260,14 @@ const listPublic = async (req, res, next) => {
         return res.status(200).json({
             status: "success",
             data: {
-                items,
+                items: items.map((hostel) => {
+                    const owner = hostel.ownerId && typeof hostel.ownerId === "object" ? hostel.ownerId : null;
+                    const ownerPhotoUrl = typeof owner?.photoUrl === "string"
+                        ? owner.photoUrl.replace(/^\/api\/uploads\/photos\//, "/api/uploads/public/owner-photos/")
+                        : "";
+                    delete hostel.ownerId;
+                    return { ...hostel, ownerProfile: owner ? { name: owner.name || "Hostel owner", photoUrl: ownerPhotoUrl } : null };
+                }),
                 pagination: {
                     page,
                     limit,
@@ -306,7 +321,29 @@ const archiveById = async (req, res, next) => {
         hostel.status = "INACTIVE";
         hostel.isDeleted = true;
         await hostel.save();
+        if (req.tenant?.hostelId) {
+            await auditService.write(req, {
+                action: "HOSTEL_ARCHIVED_BY_OWNER",
+                entityType: "HOSTEL",
+                entityId: hostel._id,
+                details: { hostelCode: hostel.hostelCode }
+            });
+        }
         return res.status(200).json({ status: "success", data: safeHostel(hostel) });
+    } catch (error) {
+        return next(error);
+    }
+};
+
+const archiveCurrent = async (req, res, next) => {
+    try {
+        const hostel = await Hostel.findOne({
+            ...hostelScope(req, { isDeleted: { $ne: true } }),
+            ownerId: req.auth.id
+        }).select("_id").lean();
+        if (!hostel) return res.status(404).json({ status: "error", message: "Your owned hostel was not found." });
+        req.params = { ...req.params, id: String(hostel._id) };
+        return archiveById(req, res, next);
     } catch (error) {
         return next(error);
     }
@@ -352,4 +389,4 @@ const setStatus = async (req, res, next) => {
         return next(error);
     }
 };
-module.exports = { archiveById, getCurrent, getById, listAll, listPublic, restoreById, rotateAccessCode, setStatus, updateById, updateCurrent };
+module.exports = { archiveById, archiveCurrent, getCurrent, getById, listAll, listPublic, restoreById, rotateAccessCode, setStatus, updateById, updateCurrent };
