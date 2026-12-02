@@ -328,7 +328,7 @@ function App() {
     return (
       <main className="auth-page">
         <section className="auth-card access-card">
-          <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management System" /></div>
+          <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management" /></div>
           <h1>Dashboard Not Available</h1>
           <p className="auth-description">
             Your {user.role.replaceAll("_", " ").toLowerCase()} account is active, but this dashboard is limited to hostel administrators and wardens.
@@ -430,7 +430,7 @@ function App() {
           <span className="brand-mark"><BrandLogo /></span>
           <span>
             <strong>Smart Hostel</strong>
-            <span>Management System</span>
+            <span>Management</span>
           </span>
         </a>
         <nav className="nav-list" aria-label="Dashboard navigation">
@@ -551,7 +551,7 @@ function App() {
             <button className="auth-logout" type="button" onClick={logout}>Sign Out</button>
           </div>
         </header>
-        {editingOwnerProfile && user.role === "OWNER" ? <OwnerProfileEditor token={token} user={user} onClose={() => setEditingOwnerProfile(false)} onSaved={updateUser} /> : null}
+        {editingOwnerProfile && user.role === "OWNER" ? <OwnerProfileEditor token={token} user={user} onClose={() => setEditingOwnerProfile(false)} onSaved={updateUser} onDeleted={logout} /> : null}
 
         <Suspense fallback={<section className="facility-panel facility-state" role="status">Loading workspace...</section>}>
         {section === "dashboard" ? (<>

@@ -107,7 +107,7 @@ export default function StudentQrPage({ token, logout }) {
   return (
     <main className="auth-page qr-page">
       <section className="auth-card student-qr-card">
-        <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management System" /></div>
+        <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management" /></div>
 
         <h1>My Hostel Gate QR</h1>
         <p className="auth-description">

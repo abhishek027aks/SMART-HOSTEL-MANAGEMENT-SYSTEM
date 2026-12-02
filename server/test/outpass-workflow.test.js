@@ -64,8 +64,9 @@ test("outpass payload validates request type, reason, destination and date order
     assert.equal(result.destination, "Varanasi");
     assert.ok(result.expectedReturnAt > result.startAt);
 
+    const equalDates = futurePayload();
     assert.throws(
-        () => service.validateCreatePayload({ ...futurePayload(), expectedReturnAt: futurePayload().startAt }),
+        () => service.validateCreatePayload({ ...equalDates, expectedReturnAt: equalDates.startAt }),
         (error) => error.statusCode === 400
     );
     assert.throws(

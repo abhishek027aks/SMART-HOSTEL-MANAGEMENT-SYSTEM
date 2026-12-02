@@ -109,6 +109,11 @@ export function AuthProvider({ children }) {
         continue;
       }
 
+      if (key === "ownerPhoto") {
+        if (value) formData.append("ownerPhoto", value, "owner.jpg");
+        continue;
+      }
+
       if (value === undefined || value === null) continue;
       formData.append(
         key,

@@ -25,9 +25,9 @@ const receiveGallery = multer({
     storage: multer.memoryStorage(),
     limits: {
         fileSize: MAX_PHOTO_BYTES,
-        files: 8,
+        files: 9,
         fields: 32,
-        parts: 40,
+        parts: 41,
         fieldSize: 64 * 1024
     },
     fileFilter: (req, file, callback) => {
@@ -38,7 +38,7 @@ const receiveGallery = multer({
         }
         return callback(null, true);
     }
-}).array("galleryImages", 8);
+}).fields([{ name: "galleryImages", maxCount: 8 }, { name: "ownerPhoto", maxCount: 1 }]);
 
 const handleGalleryUpload = (req, res, next) => receiveGallery(req, res, (error) => {
     if (error) {
@@ -53,7 +53,7 @@ const handleGalleryUpload = (req, res, next) => receiveGallery(req, res, (error)
             : "Upload up to 8 JPEG, PNG, or WEBP photos." });
     }
 
-    const files = req.files || [];
+    const files = Object.values(req.files || {}).flat();
     if (files.some((file) => !validPhoto(file.mimetype, file.buffer))) {
         return res.status(400).json({ status: "error", message: "A photo's actual file content does not match its image type." });
     }

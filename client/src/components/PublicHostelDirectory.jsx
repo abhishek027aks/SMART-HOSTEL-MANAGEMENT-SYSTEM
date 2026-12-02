@@ -325,7 +325,7 @@ export default function PublicHostelDirectory() {
           <div>
             <span className="public-hostel-kicker">FIND YOUR HOSTEL</span>
             <h2 id="public-hostels-heading">Registered Hostels</h2>
-            <p>Explore hostel profiles registered on Smart Hostel Management System.</p>
+            <p>Explore hostel profiles registered on Smart Hostel Management.</p>
           </div>
 
           <button

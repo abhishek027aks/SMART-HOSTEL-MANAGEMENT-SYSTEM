@@ -213,7 +213,7 @@ export default function GateScannerPage({ token, logout, embedded = false }) {
   return (
     <main className="auth-page qr-page">
       <section className="auth-card gate-scanner-card">
-        <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management System" /></div>
+        <div className="auth-brand-mark"><BrandLogo alt="Smart Hostel Management" /></div>
         {content}
       </section>
     </main>

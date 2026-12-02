@@ -43,7 +43,7 @@ h1{margin:0 0 8px}p{line-height:1.5}.row{display:flex;justify-content:space-betw
 .amount{font-size:24px;font-weight:bold}.stamp{margin-top:28px;color:#16814a;font-weight:bold}
 @media print{button{display:none}body{margin:15mm}}
 </style></head><body>
-<header><h1>${escapeHtml(hostelName || "Smart Hostel Management System")}</h1>
+<header><h1>${escapeHtml(hostelName || "Smart Hostel Management")}</h1>
 <p>OFFICIAL FEE PAYMENT RECEIPT</p></header>
 <div class="row"><span>Receipt number</span><strong>${escapeHtml(invoice.receiptNumber)}</strong></div>
 <div class="row"><span>Student</span><strong>${escapeHtml(invoice.studentId?.name || "Student")}</strong></div>

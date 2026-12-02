@@ -12,5 +12,6 @@ router.post("/register-owner", handleGalleryUpload, authController.registerOwner
 router.get("/hostels", requireAuth, authController.listAccessibleHostels);
 router.get("/me", requireAuth, authController.getCurrentUser);
 router.patch("/me", requireAuth, authController.updateCurrentOwner);
+router.delete("/me", requireAuth, authController.archiveCurrentOwnerAccount);
 
 module.exports = router;

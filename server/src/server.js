@@ -39,7 +39,7 @@ const startServer = async () => {
         await connectDatabase(config.mongoUri);
 
         server = app.listen(config.port, () => {
-            console.log(`Smart Hostel Management System server running on port ${config.port}`);
+            console.log(`Smart Hostel Management server running on port ${config.port}`);
         });
     } catch (error) {
         console.error("Server startup failed.", error);

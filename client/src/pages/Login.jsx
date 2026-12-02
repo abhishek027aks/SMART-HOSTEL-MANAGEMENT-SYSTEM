@@ -174,6 +174,10 @@ function Login({ initialMode = "login", onRegistrationStart }) {
   const [registerForm, setRegisterForm] = useState(EMPTY_REGISTRATION);
   const [registrationGoogleCredential, setRegistrationGoogleCredential] = useState("");
   const [galleryPhotos, setGalleryPhotos] = useState([]);
+  const [ownerPhoto, setOwnerPhoto] = useState(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const cameraStreamRef = useRef(null);
+  const ownerVideoRef = useRef(null);
   const galleryPickerRef = useRef(null);
   const cameraPickerRef = useRef(null);
   const galleryPhotosRef = useRef([]);
@@ -182,7 +186,49 @@ function Login({ initialMode = "login", onRegistrationStart }) {
 
   useEffect(() => () => {
     galleryPhotosRef.current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
+
+  useEffect(() => {
+    if (cameraOpen && ownerVideoRef.current && cameraStreamRef.current) {
+      ownerVideoRef.current.srcObject = cameraStreamRef.current;
+    }
+  }, [cameraOpen]);
+
+  const openOwnerCamera = async () => {
+    try {
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      setCameraOpen(true);
+      setError("");
+    } catch {
+      setError("Allow front camera access to take your owner photo.");
+    }
+  };
+
+  const captureOwnerPhoto = async () => {
+    const video = ownerVideoRef.current;
+    if (!video?.videoWidth) return setError("Camera is starting. Please try again.");
+    try {
+      if ("FaceDetector" in window) {
+        const faces = await new window.FaceDetector({ fastMode: true, maxDetectedFaces: 2 }).detect(video);
+        if (faces.length !== 1) return setError("Please position exactly one face in the camera.");
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+      if (!blob || blob.size > 5 * 1024 * 1024) throw new Error();
+      setOwnerPhoto(new File([blob], "owner.jpg", { type: "image/jpeg" }));
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+      setCameraOpen(false);
+      setError("");
+    } catch {
+      setError("Could not capture the photo. Please try again.");
+    }
+  };
 
   const handleGallerySelection = (event) => {
     const selected = Array.from(event.target.files || []);
@@ -343,6 +389,11 @@ function Login({ initialMode = "login", onRegistrationStart }) {
       return;
     }
 
+    if (!ownerPhoto || galleryPhotos.length === 0) {
+      setError("Take an owner photo and add at least one hostel photo.");
+      return;
+    }
+
 
     if (!registerForm.name.trim() || !registerForm.hostelName.trim()) {
       setError("Enter both the owner name and hostel name.");
@@ -362,6 +413,7 @@ function Login({ initialMode = "login", onRegistrationStart }) {
     try {
       await registerOwner({
         ...registerForm,
+        ownerPhoto,
         galleryFiles: galleryPhotos.map((photo) => photo.file),
         googleCredential: registrationGoogleCredential
       });
@@ -428,11 +480,11 @@ function Login({ initialMode = "login", onRegistrationStart }) {
     <main className="landing-page" id="home">
       <header className="landing-header">
         <div className="landing-header-inner">
-          <a className="brand-block" href="#home" aria-label="Smart Hostel Management System home">
+          <a className="brand-block" href="#home" aria-label="Smart Hostel Management home">
             <span className="brand-mark-home"><BrandLogo /></span>
             <span className="brand-copy">
               <strong>Smart Hostel</strong>
-              <span>Management System</span>
+              <span>Management</span>
             </span>
           </a>
 
@@ -461,7 +513,7 @@ function Login({ initialMode = "login", onRegistrationStart }) {
               <span>Smart</span>
               <span>Campus Ready</span>
             </div>
-            <h1 id="hero-title">Smart Hostel <span>Management System</span></h1>
+            <h1 id="hero-title">Smart Hostel <span>Management</span></h1>
             <p className="hero-intro">A complete digital solution for hostel administration</p>
             <p className="hero-subtext">
               Manage students, rooms, entry and exit, outpasses, complaints and more in one secure workspace.
@@ -659,6 +711,13 @@ function Login({ initialMode = "login", onRegistrationStart }) {
                 <div className="registration-fields">
                   <section className="registration-section" aria-labelledby="owner-details-heading">
                     <h2 id="owner-details-heading">Owner details</h2>
+                    <div className="form-field">
+                      <span>Owner camera photo (required)</span>
+                      <p className="form-hint">Use the front camera. A photo alone does not verify identity or hostel ownership.</p>
+                      <button type="button" className="registration-gallery-button" onClick={openOwnerCamera}>Open front camera</button>
+                      {cameraOpen && <><video ref={ownerVideoRef} autoPlay playsInline muted style={{ width: "100%", maxWidth: 320 }} /><button type="button" className="registration-gallery-button" onClick={captureOwnerPhoto}>Capture photo</button></>}
+                      {ownerPhoto && <p className="form-hint">Owner photo captured. You can retake it.</p>}
+                    </div>
                     <label className="form-field">
                       <span>Full name</span>
                       <input name="name" autoComplete="name" value={registerForm.name} onChange={(event) => updateRegisterField("name", event.target.value)} required />
@@ -716,45 +775,41 @@ function Login({ initialMode = "login", onRegistrationStart }) {
                         <input name="accessCode" autoComplete="off" minLength={4} maxLength={64} pattern="^[A-Za-z0-9_-]{4,64}$" value={registerForm.accessCode} onChange={(event) => updateRegisterField("accessCode", event.target.value)} required />
                     </label>
                     <label className="form-field">
-                      <span>Hostel email <small>(optional)</small></span>
-                      <input name="hostelEmail" type="email" autoComplete="off" value={registerForm.hostelEmail} onChange={(event) => updateRegisterField("hostelEmail", event.target.value)} />
+                      <span>Hostel email</span>
+                      <input name="hostelEmail" type="email" autoComplete="off" value={registerForm.hostelEmail} onChange={(event) => updateRegisterField("hostelEmail", event.target.value)} required />
                     </label>
                     <label className="form-field">
-                      <span>Contact number <small>(optional)</small></span>
-                      <input name="contact" type="tel" autoComplete="tel" value={registerForm.contact} onChange={(event) => updateRegisterField("contact", event.target.value)} />
+                      <span>Contact number</span>
+                      <input name="contact" type="tel" autoComplete="tel" value={registerForm.contact} onChange={(event) => updateRegisterField("contact", event.target.value)} required />
                     </label>
                   </section>
 
                   <section className="registration-section" aria-labelledby="location-heading">
-                    <h2 id="location-heading">Location & photos <small>(optional)</small></h2>
+                    <h2 id="location-heading">Location & photos</h2>
                     <label className="form-field">
                       <span>State / Union Territory</span>
-                      <select name="state" autoComplete="address-level1" value={registerForm.state} onChange={(event) => updateRegisterField("state", event.target.value)}>
+                      <select name="state" autoComplete="address-level1" value={registerForm.state} onChange={(event) => updateRegisterField("state", event.target.value)} required>
                         <option value="">Select a state or territory</option>
                         {INDIAN_STATES_AND_TERRITORIES.map((state) => <option key={state} value={state}>{state}</option>)}
                       </select>
                     </label>
                     <label className="form-field">
                       <span>City <small>(choose a suggestion or type another)</small></span>
-                      <input name="city" autoComplete="address-level2" list="city-suggestions" value={registerForm.city} onChange={(event) => updateRegisterField("city", event.target.value)} />
+                      <input name="city" autoComplete="address-level2" list="city-suggestions" value={registerForm.city} onChange={(event) => updateRegisterField("city", event.target.value)} required />
                       <datalist id="city-suggestions">
                         {(CITY_SUGGESTIONS[registerForm.state] || []).map((city) => <option key={city} value={city} />)}
                       </datalist>
                     </label>
                     <label className="form-field">
                       <span>Address</span>
-                      <input name="address" autoComplete="street-address" value={registerForm.address} onChange={(event) => updateRegisterField("address", event.target.value)} />
+                      <input name="address" autoComplete="street-address" value={registerForm.address} onChange={(event) => updateRegisterField("address", event.target.value)} required />
                     </label>
                     <label className="form-field">
                       <span>Pincode</span>
-                      <input name="pincode" autoComplete="postal-code" inputMode="numeric" maxLength={24} value={registerForm.pincode} onChange={(event) => updateRegisterField("pincode", event.target.value)} />
-                    </label>
-                    <label className="form-field">
-                      <span>Hostel photo</span>
-                      <p className="form-hint">Upload a hostel photo after creating your owner account in Hostel Profile settings.</p>
+                      <input name="pincode" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={registerForm.pincode} onChange={(event) => updateRegisterField("pincode", event.target.value)} required />
                     </label>
                     <div className="form-field registration-gallery-upload">
-                      <span>Hostel gallery photos <small>(up to 8 images, 5 MB each)</small></span>
+                      <span>Hostel gallery photos <small>(at least 1, up to 8 images, 5 MB each)</small></span>
                       <p className="form-hint">
                         Choose photos from your device or use the camera. Images will upload securely when you create your Owner account.
                       </p>
@@ -848,9 +903,14 @@ function Login({ initialMode = "login", onRegistrationStart }) {
             </article>
           ))}
         </div>
-        <p className="landing-contact" id="contact">
-          For account access or password help, contact your hostel administrator.
-        </p>
+      </section>
+      <section className="landing-contact-section" id="contact" aria-labelledby="contact-heading">
+        <div className="section-heading">
+          <span className="section-kicker">NEED HELP?</span>
+          <h2 id="contact-heading">Contact your hostel</h2>
+          <p>For account access, password help, or hostel information, contact your hostel administrator.</p>
+          <a className="secondary-action" href="#registered-hostels">Find a hostel and its contact details</a>
+        </div>
       </section>
     </main>
   );

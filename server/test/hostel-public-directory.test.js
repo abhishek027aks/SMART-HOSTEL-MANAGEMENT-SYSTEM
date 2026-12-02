@@ -36,6 +36,7 @@ test("public hostel directory returns active records with an explicit safe proje
             sort() { return query; },
             skip() { return query; },
             limit() { return query; },
+            populate() { return query; },
             lean: async () => items
         };
         return query;
@@ -63,7 +64,8 @@ test("public hostel directory returns active records with an explicit safe proje
         assert.match(observedFilter.$or[0].name.$regex, /North/);
         assert.match(observedProjection, /photoUrl/);
         assert.match(observedProjection, /roomSetup/);
-        assert.doesNotMatch(observedProjection, /accessCode|ownerId/);
+        assert.doesNotMatch(observedProjection, /accessCode/);
+        assert.equal("ownerId" in res.payload.data.items[0], false);
         assert.equal(res.payload.data.pagination.total, 1);
     } finally {
         Hostel.find = originalFind;

@@ -210,7 +210,7 @@ test("duplicate login identifiers are rejected rather than choosing an arbitrary
     }
 });
 
-const invokeRegisterOwner = async (body) => {
+const invokeRegisterOwner = async (body, files = undefined) => {
     const response = {
         statusCode: null,
         body: null,
@@ -219,7 +219,7 @@ const invokeRegisterOwner = async (body) => {
     };
     let forwardedError;
 
-    await registerOwner({ body }, response, (error) => { forwardedError = error; });
+    await registerOwner({ body, files }, response, (error) => { forwardedError = error; });
     if (forwardedError) {
         throw forwardedError;
     }
@@ -235,6 +235,7 @@ test("owner registration creates a hostel, user, and membership in one transacti
     const originalMembershipSave = HostelMembership.prototype.save;
     const originalVerifyIdToken = OAuth2Client.prototype.verifyIdToken;
     const originalGoogleClientId = config.googleClientId;
+    const testPhotos = [];
 
     try {
         config.googleClientId = "test-google-client";
@@ -260,6 +261,7 @@ test("owner registration creates a hostel, user, and membership in one transacti
         Hostel.findOne = async () => null;
 
         User.prototype.save = async function save() {
+            if (this.photoUrl && !testPhotos.includes(this.photoUrl)) testPhotos.push(this.photoUrl);
             if (!this._id) {
                 this._id = this.email === "owner@example.invalid" ? "owner-user-id" : "updated-owner-id";
             }
@@ -267,6 +269,7 @@ test("owner registration creates a hostel, user, and membership in one transacti
         };
 
         Hostel.prototype.save = async function save() {
+            for (const photo of this.galleryImages || []) if (!testPhotos.includes(photo)) testPhotos.push(photo);
             if (!this._id) {
                 this._id = "hostel-123";
             }
@@ -277,7 +280,8 @@ test("owner registration creates a hostel, user, and membership in one transacti
             return this;
         };
 
-        const response = await invokeRegisterOwner({
+        const image = { mimetype: "image/png", buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]) };
+        const registration = {
             name: "Asha Owner",
             email: "owner@example.invalid",
             googleCredential: "test-google-id-token",
@@ -292,7 +296,10 @@ test("owner registration creates a hostel, user, and membership in one transacti
             pincode: "560001",
             contact: "+15557654321",
             hostelEmail: "hello@sunrise.invalid"
-        });
+        };
+        const missingPhotos = await invokeRegisterOwner(registration);
+        assert.equal(missingPhotos.statusCode, 400);
+        const response = await invokeRegisterOwner(registration, { ownerPhoto: [image], galleryImages: [image] });
 
         assert.equal(response.statusCode, 201);
         assert.equal(response.body.status, "success");
@@ -324,6 +331,9 @@ test("owner registration creates a hostel, user, and membership in one transacti
         });
         assert.equal(invalidContact.statusCode, 400);
     } finally {
+        const { removeStoredPhoto, UPLOAD_ROOT } = require("../src/middleware/photoUpload");
+        const path = require("node:path");
+        await Promise.all(testPhotos.map((url) => removeStoredPhoto({ filePath: path.join(UPLOAD_ROOT, "photos", path.basename(url)) })));
         mongoose.startSession = originalStartSession;
         User.findOne = originalUserFindOne;
         Hostel.findOne = originalHostelFindOne;

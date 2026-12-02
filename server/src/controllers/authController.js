@@ -125,6 +125,7 @@ const normalizeRegistrationPayload = (body) => {
         !hostelName || !hostelCode || !accessCode ||
         !/^[A-Z0-9_-]{3,64}$/.test(hostelCode.toUpperCase()) ||
         !/^[A-Z0-9_-]{4,64}$/.test(accessCode.toUpperCase()) ||
+        !body?.hostelEmail || !contact || !city || !state || !address || !/^\d{6}$/.test(pincode || "") ||
         !validHostelEmail || !validContact || !validImageUrl(photoUrl) ||
         !Array.isArray(galleryImages) || galleryImages.some((value) => !value || !validImageUrl(value)) ||
         !validRoomSetup || !validLocation
@@ -167,6 +168,12 @@ const registerOwner = async (req, res, next) => {
             status: "error",
             message: "Provide valid owner profile details plus hostel registration details. Password must be at least 8 characters."
         });
+    }
+
+    const ownerPhoto = req.files?.ownerPhoto?.[0];
+    const galleryFiles = req.files?.galleryImages || [];
+    if (!ownerPhoto || galleryFiles.length === 0) {
+        return res.status(400).json({ status: "error", message: "Capture an owner photo and add at least one hostel photo." });
     }
 
     const googleCredential = asString(req.body?.googleCredential, 8192);
@@ -215,9 +222,11 @@ const registerOwner = async (req, res, next) => {
 
     const session = await mongoose.startSession();
     const storedGalleryPhotos = [];
+    let storedOwnerPhoto;
 
     try {
-        for (const file of req.files || []) {
+        storedOwnerPhoto = await savePhotoBuffer(ownerPhoto.mimetype, ownerPhoto.buffer);
+        for (const file of galleryFiles) {
             storedGalleryPhotos.push(
                 await savePhotoBuffer(file.mimetype, file.buffer, { publicGallery: true })
             );
@@ -263,6 +272,7 @@ const registerOwner = async (req, res, next) => {
 
             createdOwner = new User({
                 name: payload.name,
+                photoUrl: storedOwnerPhoto.photoUrl,
                 email: payload.email,
                 mobile: payload.mobile,
                 passwordHash,
@@ -333,6 +343,7 @@ const registerOwner = async (req, res, next) => {
             }
         });
     } catch (error) {
+        if (storedOwnerPhoto) await removeStoredPhoto(storedOwnerPhoto).catch(() => undefined);
         await Promise.all(storedGalleryPhotos.map((photo) =>
             removeStoredPhoto(photo).catch(() => undefined)
         ));
@@ -720,11 +731,44 @@ const updateCurrentOwner = async (req, res, next) => {
     }
 };
 
+const archiveCurrentOwnerAccount = async (req, res, next) => {
+    if (req.auth?.role !== ROLES.OWNER) {
+        return res.status(403).json({ status: "error", message: "Only a hostel owner can deactivate this account." });
+    }
+    try {
+        const activeOwnedHostel = await Hostel.exists({
+            ownerId: req.auth.id,
+            status: "ACTIVE",
+            isDeleted: { $ne: true }
+        });
+        if (activeOwnedHostel) {
+            return res.status(409).json({
+                status: "error",
+                message: "Archive your owned hostel before deactivating your personal account. Historical records will remain protected."
+            });
+        }
+        const user = await User.findOne({ _id: req.auth.id, role: ROLES.OWNER, status: "ACTIVE", isDeleted: { $ne: true } });
+        if (!user) return res.status(404).json({ status: "error", message: "Owner account not found." });
+
+        user.status = "INACTIVE";
+        user.isDeleted = true;
+        await user.save();
+        await HostelMembership.updateMany(
+            { userId: user._id, isDeleted: { $ne: true } },
+            { $set: { status: "INACTIVE", isDeleted: true } }
+        );
+        return res.status(200).json({ status: "success", message: "Owner account deactivated." });
+    } catch (error) {
+        return next(error);
+    }
+};
+
 module.exports = {
     googleLogin,
     listAccessibleHostels,
     getCurrentUser,
     login,
     registerOwner,
+    archiveCurrentOwnerAccount,
     updateCurrentOwner
 };
